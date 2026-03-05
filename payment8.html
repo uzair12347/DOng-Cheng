@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order Payment</title>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: yellow;
+      color: black;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+      text-align: center;
+    }
+
+    .container {
+ background-color:red;
+       padding: 30px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    input, button {
+      margin-top: 15px;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: none;
+      width: 100%;
+    }
+
+    .btn {
+      background-color: yellow;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      border: 2px solid black;
+    }
+
+    #accountDetails {
+      margin-top: 20px;
+      font-size: 15px;
+      background: #111111;
+      padding: 12px;
+      border-radius: 8px;
+      color: #f5efef;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 20px;
+      }
+
+      input, button {
+        font-size: 15px;
+        padding: 10px;
+      }
+
+      #accountDetails {
+        font-size: 14px;
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Upload Payment Details</h2>
+    <div id="accountDetails"></div>
+
+    <input type="text" id="transactionId" placeholder="Enter Transaction ID" />
+    <button class="btn" onclick="submitDetails()">Submit</button>
+  </div>
+
+  <script>
+    // ✅ Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBUiCellYmyU-a6ZCh0jo7O2UUe8GAV7s0",
+      authDomain: "mercedezbenz79-17037.firebaseapp.com",
+      databaseURL: "https://mercedezbenz79-17037-default-rtdb.firebaseio.com",
+      projectId: "mercedezbenz79-17037",
+      storageBucket: "mercedezbenz79-17037.firebasestorage.app",
+      messagingSenderId: "328685720441",
+      appId: "1:328685720441:web:ae850d085363ee4a1b55a8",
+      measurementId: "G-G2K4V2LZEW"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // ✅ Retrieve payment info
+    const methodRaw = localStorage.getItem("selectedPaymentMethod");
+    const method = methodRaw ? methodRaw.toLowerCase() : null;
+    const planId = localStorage.getItem("selectedPlanId");
+
+    const accountDetailsDiv = document.getElementById("accountDetails");
+
+    if (method === "easypaisa") {
+      accountDetailsDiv.innerHTML = `
+        <strong>Jazz Cash:</strong><br>
+        03320217021<br>
+        Name: Asma
+      `;
+    } else if (method === "bank") {
+      accountDetailsDiv.innerHTML = `
+        <strong>Easy Paisa</strong><br>
+        Account Number : 03320217021<br>
+       Account Name : Aasma
+      `;
+    } else if (method === "crypto") {
+  accountDetailsDiv.innerHTML = `
+    <strong>Crypto</strong><br>
+   BEP 20 Wallet Address: 0xd2814E72e8afab8A9F56e55e<br>B3C50D6cE7ad6938
+  `;
+} else {
+      accountDetailsDiv.innerHTML = `<span style="color:red;">Unknown payment method selected.</span>`;
+    }
+
+    // ✅ Submit data
+  async function submitDetails() {
+  const transactionId = document.getElementById('transactionId').value.trim();
+  const method = localStorage.getItem('selectedPaymentMethod');
+  const planId = localStorage.getItem('selectedPlanId');
+
+  if (!transactionId || !method || !planId) {
+    alert("All fields are required.");
+    return;
+  }
+
+  try {
+    // ✅ Get current user once
+    const currentUser = firebase.auth().currentUser;
+    if (!currentUser) {
+      alert("User not logged in.");
+      return;
+    }
+
+    // ✅ Submit the order
+    await db.collection('userPlanRequests').add({
+      planId,
+      method,
+      transactionId,
+      userId: currentUser.uid,  // ✅ use `userId` instead of `uid`
+      status: "pending",
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // ✅ Check referral and unlock
+    const userRef = db.collection("users").doc(currentUser.uid);
+    const userDoc = await userRef.get();
+
+    if (userDoc.exists) {
+      const userData = userDoc.data();
+      const invitedByCode = userData.invitedBy;
+
+      if (invitedByCode) {
+        const inviterSnap = await db.collection("users")
+          .where("referralCode", "==", invitedByCode)
+          .limit(1)
+          .get();
+
+        if (!inviterSnap.empty) {
+          const inviterDoc = inviterSnap.docs[0];
+          const inviterRef = db.collection("users").doc(inviterDoc.id);
+
+          await inviterRef.update({
+            withdrawUnlocked: true
+          });
+
+          console.log("✅ Withdraw unlocked for inviter.");
+        }
+      }
+    }
+
+    // ✅ Clean up
+    alert("Your recharge request has been submitted successfully. Please wait for admin approval.");
+    localStorage.removeItem("selectedPlanId");
+    localStorage.removeItem("selectedPaymentMethod");
+    window.location.href = "more.html";
+
+  } catch (error) {
+    console.error("Error submitting:", error);
+    alert("Error submitting payment. Try again.");
+  }
+}
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Page</title>
+  <style>
+    :root {
+      --primary: red;
+      --accent: #fbfbfb;
+      --text: #333;
+      --bg: yellow;
+    }
+
+    body {
+      margin: 0;
+      padding-bottom: 80px;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    .balance-card {
+      background: red;
+      padding: 20px;
+      margin: 20px auto 10px;
+      border-radius: 16px;
+      max-width: 90%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      display: flex;
+    align-items: center;
+    justify-content: flex-start;
+     gap: 15px;
+    }
+
+    .balance-img {
+  width: 100px;
+  height: 100px;
+  border-radius: 10%;
+  object-fit: cover;
+  border: 3px solid rgb(12, 12, 12);
+}
+
+.balance-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;   /* vertical center text */
+  flex: 0.9.5;                   /* image ke side pe remaining space cover kare */
+}
+
+    .balance-card h2 {
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+    }
+
+    #balance {
+      font-size: 2rem;
+      font-weight: bold;
+      color: black;
+    }
+
+    #registeredNumber {
+      font-size: 1.1rem;
+      color: #050505;
+      margin-top: 6px;
+      font-weight: bold;
+    }
+
+    .menu-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 20px auto;
+      padding: 0 5%;
+      max-width: 500px;
+    }
+
+    .menu-column button {
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      background: var(--primary);
+      color: rgb(13, 13, 13);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+    }
+
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background-color: var(--primary);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      border-top: 1px solid #0c0c0c;
+      z-index: 999;
+    }
+
+    .bottom-nav a {
+      color: rgb(9, 9, 9);
+      text-decoration: none;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .bottom-nav img {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 0 2px #00ffcc);
+    }
+
+    .bottom-nav a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 480px) {
+      #balance {
+        font-size: 1.6rem;
+      }
+
+      .menu-column button {
+        padding: 12px;
+        font-size: 14px;
+      }
+
+      .bottom-nav img {
+        width: 22px;
+        height: 22px;
+      }
+
+      .bottom-nav a {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Balance Display -->
+  <div class="balance-card">
+    <img src="OIP (8).jfif" class="balance-img" alt="Profile">
+
+ <div class="balance-content">
+      <h2>Your Balance</h2>
+    <div id="balance">0</div>
+    <div id="registeredNumber">Loading...</div>
+  </div>
+</div>
+
+  <!-- Action Buttons -->
+  <div class="menu-column">
+    <button onclick="location.href='withdraw.html'">Withdraw</button>
+    <button onclick="location.href='team.html'">Invite Friends</button>
+    <button onclick="location.href='withdraw-history.html'">Withdraw History</button>
+    <button onclick="location.href='recharge-history.html'">Recharge History</button>
+    <button onclick="location.href='customer-service.html'">Customer Service</button>
+    <button onclick="location.href='about.html'">About</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Bottom Navbar -->
+  <div class="bottom-nav">
+    <a href="more.html"><img src="OIP (4).jpeg" alt="Home" /><span>Home</span></a>
+    <a href="earning.html"><img src="OIP (5).jpeg" alt="Earning" /><span>Earning</span></a>
+    <a href="team.html"><img src="OIP (6).jpeg" alt="Team" /><span>Team</span></a>
+    <a href="mypage.html"><img src="OIP (7).jpeg" alt="My Page" /><span>My</span></a>
+  </div>
+
+  <!-- Firebase JS SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <!-- Firebase Logic -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBUiCellYmyU-a6ZCh0jo7O2UUe8GAV7s0",
+      authDomain: "mercedezbenz79-17037.firebaseapp.com",
+      projectId: "mercedezbenz79-17037",
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    function logout() {
+      auth.signOut().then(() => {
+        localStorage.clear();
+        alert("You have been logged out!");
+        window.location.href = "login.html";
+      });
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        alert("Please login first.");
+        return window.location.href = "login.html";
+      }
+
+      try {
+        const userDoc = await db.collection("users").doc(user.uid).get();
+        if (!userDoc.exists) {
+          alert("User not found in Firestore.");
+          return;
+        }
+
+        const data = userDoc.data();
+        document.getElementById("balance").textContent = data.accountBalance || "$0.00";
+        document.getElementById("registeredNumber").textContent = data.phone || "N/A";
+
+      } catch (err) {
+        console.error("Firestore error:", err);
+        alert("Failed to load user data.");
+      }
+    });
+  </script>
+
+</body>
+</html>

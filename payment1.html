@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Payment</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: yellow;
+      color: black;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .container {
+     background-color:red;
+      padding: 30px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    input {
+      margin-top: 15px;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: none;
+      width: 100%;
+    }
+
+    .btn {
+      margin-top: 15px;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: none;
+      width: 100%;
+      background-color: yellow;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      border: 2px solid black;
+    }
+
+    .account-info {
+      margin-top: 20px;
+      font-size: 15px;
+     background-color:#0c0c0c;
+    padding: 12px;
+      border-radius: 8px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ✅ Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+  <div class="container">
+    <h2>Enter Transaction ID</h2>
+
+    <div id="accountDetails" class="account-info" style="color: #f8f5f5; font-weight: bold;"></div>
+
+    <input type="text" id="transactionId" placeholder="Enter Transaction ID" required />
+    <button class="btn" id="submitBtn">Submit</button>
+  </div>
+
+  <script>
+  // Firebase config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBUiCellYmyU-a6ZCh0jo7O2UUe8GAV7s0",
+    authDomain: "mercedezbenz79-17037.firebaseapp.com",
+    projectId: "mercedezbenz79-17037",
+    storageBucket: "mercedezbenz79-17037.appspot.com",
+    messagingSenderId: "328685720441",
+    appId: "1:328685720441:web:ae850d085363ee4a1b55a8",
+    measurementId: "G-G2K4V2LZEW"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  const methodRaw = localStorage.getItem("selectedPaymentMethod");
+  const method = methodRaw ? methodRaw.toLowerCase() : null;
+  const planId = localStorage.getItem("selectedPlanId");
+  const planNameFromLS = localStorage.getItem("selectedPlanName") || "N/A";
+  const amountFromLS = parseFloat(localStorage.getItem("selectedPlanAmount") || "0");
+
+  const accountDetailsDiv = document.getElementById("accountDetails");
+
+  if (method === "easypaisa") {
+    accountDetailsDiv.innerHTML = `
+      <strong>Jazz Cash:</strong><br>
+      03320217021<br>
+      Name: Asma
+    `;
+  } else if (method === "bank") {
+    accountDetailsDiv.innerHTML = `
+      <strong>Easy Paisa</strong><br>
+      Account Number : 03320217021<br>
+      Account Name : Aasma
+    `;
+  }  else if (method === "crypto") {
+  accountDetailsDiv.innerHTML = `
+    <strong>Crypto</strong><br>
+   BEP 20 Wallet Address: 0xd2814E72e8afab8A9F56e55e<br>B3C50D6cE7ad6938
+  `;
+} else {
+    accountDetailsDiv.innerHTML = `<span style="color:red;">Unknown payment method selected.</span>`;
+  }
+
+  document.getElementById("submitBtn").addEventListener("click", async function () {
+    const transactionId = document.getElementById("transactionId").value.trim();
+    
+    if (!transactionId || !planId || !method) {
+      alert("Missing required fields.");
+      return;
+    }
+
+    firebase.auth().onAuthStateChanged(async function (user) {
+      if (!user) {
+        alert("⚠️ You are not logged in.");
+        return;
+      }
+
+      try {
+        document.getElementById("submitBtn").disabled = true;
+
+        let planName = planNameFromLS;
+        let amount = amountFromLS;
+        let dailyIncome = 0;
+
+        // Try to get from Firestore if exists
+        const planDoc = await db.collection("plans").doc(planId).get();
+        if (planDoc.exists) {
+          const planData = planDoc.data();
+          planName = planData?.planTitle || planData?.name || planName;
+          amount = planData?.price || planData?.amount || amount;
+          dailyIncome = planData?.dailyIncome || 0;
+        }
+
+        const phone = user.phoneNumber ?? localStorage.getItem("Phone") ?? "unknown";
+        const uid = user.uid || "Unknown";
+
+        await db.collection("userPlanRequests").add({
+          userPhone: phone,
+          amount: amount,
+          uid: uid,
+          planId: planId,
+          planName: planName,
+          method: method,
+          transactionId: transactionId,
+          status: "pending", // ✅ auto approved
+          approvedAt: firebase.firestore.FieldValue.serverTimestamp(), // 🕒 earning start time
+          planDurationInDays: 60,
+           type: "recharge",
+          dailyIncome: dailyIncome,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        const userRef = db.collection("users").doc(uid);
+const userSnap = await userRef.get();
+if (userSnap.exists) {
+  const userData = userSnap.data();
+  if (userData?.invitedBy) {
+    const inviterQuery = await db.collection("users")
+      .where("referralCode", "==", userData.invitedBy)
+      .limit(1)
+      .get();
+
+    if (!inviterQuery.empty) {
+      const inviterDoc = inviterQuery.docs[0];
+      const inviterRef = inviterDoc.ref;
+      const inviterData = inviterDoc.data();
+
+      if (!inviterData.withdrawUnlocked) {
+        await inviterRef.update({ withdrawUnlocked: true });
+      }
+    }
+  }
+}
+
+        alert("Your recharge request has been submitted successfully. Please wait for admin approval.");
+        localStorage.removeItem("selectedPlanId");
+        localStorage.removeItem("selectedPlanName");
+        localStorage.removeItem("selectedPlanAmount");
+        localStorage.removeItem("selectedPaymentMethod");
+        window.location.href = "more.html";
+      } catch (error) {
+        console.error("Firestore Error:", error);
+        alert("❌ Something went wrong. Please try again.");
+        document.getElementById("submitBtn").disabled = false;
+      }
+    });
+  });
+</script>
+
+
+</body>
+</html>

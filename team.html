@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Team Overview</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px;
+      background-color: yellow;
+      margin: 0;
+      color: #333;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+      font-size: 26px;
+      color: #141414;
+    }
+
+    .info-box {
+      background-color: red;
+      padding: 18px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      transition: transform 0.2s ease;
+    }
+
+    .info-box:hover {
+      transform: translateY(-4px);
+    }
+
+    .info-box p,
+    .info-box h3 {
+      color: #0e0e0e;
+      margin: 8px 0;
+      font-size: 15px;
+    }
+
+    ul {
+      padding-left: 18px;
+      margin: 10px 0;
+    }
+
+    li {
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #0b0b0b;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background-color: red;
+      display: flex;
+      justify-content: space-around;
+      border-top: 1px solid #ddd;
+      box-shadow: 0 -1px 4px rgba(0,0,0,0.1);
+      padding: 10px 0;
+      z-index: 1000;
+    }
+
+    .bottom-nav a {
+      text-align: center;
+      color: #0d0e0e;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: bold;
+      flex: 1;
+      transition: color 0.3s;
+    }
+
+    .bottom-nav img {
+      width: 26px;
+      height: 26px;
+      display: block;
+      margin: 0 auto 4px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 14px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .info-box {
+        padding: 14px;
+      }
+
+      .info-box h3 {
+        font-size: 15px;
+      }
+
+      .bottom-nav a {
+        font-size: 11px;
+      }
+
+      .bottom-nav img {
+        width: 22px;
+        height: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Team Overview</h1>
+
+  <div class="info-box">
+    <p><strong>Invite Code:</strong> <span id="inviteCode"></span></p>
+    <p><strong>Your Referral Link:</strong> <span id="referralLink"></span></p>
+    <p><strong>Total Commission:</strong> <span id="totalCommission">$0.00</span></p>
+  </div>
+
+  <div class="info-box">
+    <h3>Level 1 Members</h3>
+    <ul id="level1List"></ul>
+  </div>
+
+  <div class="info-box">
+    <h3>Level 2 Members</h3>
+    <ul id="level2List"></ul>
+  </div>
+
+  <div class="info-box">
+    <h3>Level 3 Members</h3>
+    <ul id="level3List"></ul>
+  </div>
+
+  <!-- <div class="info-box">
+    <h3>Recharge Members (Approved Plans)</h3>
+    <ul id="rechargeList"></ul>
+  </div> -->
+
+  <div class="bottom-nav">
+    <a href="more.html"><img src="OIP (4).jpeg" alt="Home" /><span>Home</span></a>
+    <a href="earning.html"><img src="OIP (5).jpeg" alt="Earning" /><span>Earning</span></a>
+    <a href="team.html"><img src="OIP (6).jpeg" alt="Team" /><span>Team</span></a>
+    <a href="mypage.html"><img src="OIP (7).jpeg" alt="My Page" /><span>My</span></a>
+  </div>
+
+  <!-- Keep your existing Firebase script below -->
+  <!-- (No changes to JS needed) -->
+
+  <!-- Firebase Script -->
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.2/firebase-app.js";
+  import {
+    getFirestore, collection, query, where, getDocs, doc, getDoc, updateDoc, increment
+  } from "https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.5.2/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBUiCellYmyU-a6ZCh0jo7O2UUe8GAV7s0",
+    authDomain: "mercedezbenz79-17037.firebaseapp.com",
+    projectId: "mercedezbenz79-17037",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  const inviteCodeEl = document.getElementById("inviteCode");
+  const referralLinkEl = document.getElementById("referralLink");
+  const level1List = document.getElementById("level1List");
+  const level2List = document.getElementById("level2List");
+  const level3List = document.getElementById("level3List");
+  const rechargeListEl = document.getElementById("rechargeList");
+  const commissionEl = document.getElementById("totalCommission");
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      alert("Please login to view your team.");
+      return window.location.href = "login.html";
+    }
+
+    const userDocRef = doc(db, "users", user.uid);
+    const userDoc = await getDoc(userDocRef);
+    if (!userDoc.exists()) {
+      alert("User document not found!");
+      return;
+    }
+
+    const userData = userDoc.data();
+    const myReferralCode = userData.referralCode ?? userData.inviteCode ?? null;
+    const safeCode = myReferralCode || "N/A";
+    inviteCodeEl.textContent = safeCode;
+    referralLinkEl.textContent = `${window.location.origin}/index.html?ref=${safeCode}`;
+
+    let totalCommission = 0;
+
+    async function giveCommission(referrerId, rate, amount) {
+      const commissionAmount = amount * rate;
+      await updateDoc(doc(db, "users", referrerId), {
+        accountBalance: increment(commissionAmount)
+      });
+      return commissionAmount;
+    }
+
+    const addedUserIds = new Set(); // ✅ Prevent duplicate members
+
+    async function getTeamMembers(level, code, referrerId = null) {
+      const membersQuery = query(collection(db, "users"), where("invitedBy", "==", referrerId));
+      const membersSnap = await getDocs(membersQuery);
+      const list = [];
+
+      for (const docSnap of membersSnap.docs) {
+        const member = docSnap.data();
+        const memberId = docSnap.id;
+
+            if (addedUserIds.has(memberId)) continue;
+         addedUserIds.add(memberId);
+
+        const referralCode = member.referralCode || null;
+
+      list.push({
+  ...member,
+  id: memberId,
+  referralCode: referralCode,
+});
+        member.id = memberId;
+
+        const plansQuery = query(
+          collection(db, "approvedPlans"),
+          where("userId", "==", memberId),
+          where("status", "==", "approved")
+        );
+        const plansSnap = await getDocs(plansQuery);
+
+for (const plan of plansSnap.docs) {
+          const planData = plan.data();
+          const planRef = plan.ref;
+
+            if (planData.commissionGiven) continue;
+
+          const rechargeLi = document.createElement("li");
+          rechargeLi.textContent = `${member.phone || "Unknown"} - ${planData.planName} - Rs ${planData.amount}`;
+          rechargeListEl.appendChild(rechargeLi);
+
+          // Give commission only once (skip if already given - add logic later)
+          const rate = level === 1 ? 0.25 : level === 2 ? 0.15 : 0.10;
+          if (referrerId && planData.amount) {
+            const comm = await giveCommission(referrerId, rate, planData.amount);
+            totalCommission += comm;
+
+                await updateDoc(planRef, { commissionGiven: true });
+
+          }
+      }
+    }
+
+      return list;
+    }
+
+    // Level 1
+    const level1 = await getTeamMembers(1, myReferralCode, user.uid);
+    level1.forEach(m => {
+      const li = document.createElement("li");
+      li.textContent = m.phone || "Unknown";
+      level1List.appendChild(li);
+    });
+
+    // Level 2
+    const level2 = [];
+    for (const m1 of level1) {
+      const team2 = await getTeamMembers(2,m1.referralCode, m1.id);
+      team2.forEach(m2 => {
+        level2.push(m2);
+        const li = document.createElement("li");
+        li.textContent = m2.phone || "Unknown";
+        level2List.appendChild(li);
+      });
+    }
+
+
+    // Level 3
+    const level3 = [];
+
+    for (const m2 of level2) {
+      const team3 = await getTeamMembers(3, m2.referralCode, m2.id);
+      team3.forEach(m3 => {
+            level3.push(m3); 
+        const li = document.createElement("li");
+        li.textContent = m3.phone || "Unknown";
+        level3List.appendChild(li);
+      });
+    }
+
+
+
+    commissionEl.textContent = `Rs ${totalCommission.toFixed(2)}`;
+  });
+</script>
+
+</body>
+</html>
